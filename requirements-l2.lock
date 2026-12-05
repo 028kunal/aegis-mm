@@ -1,0 +1,2 @@
+# Optional decoder only; offline run.py does not import it.
+pyarrow==21.0.0

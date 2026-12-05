@@ -10,6 +10,9 @@ from .cost_aware import CostPolicy
 from .ledger import FeeSchedule, MONEY_SCALE
 from .market_tape import Regime, TapeConfig
 from .simulator import SimulationConfig, Simulator
+from .validation import build_validation
+import os
+from time import monotonic
 
 STRATEGIES = ('fixed', 'inventory', 'aegis_cost', 'selective_edge', 'online_adaptive')
 
@@ -93,10 +96,12 @@ def build_payload(root, steps=240, seed=42, fee=1):
         raise ValueError('steps must be 1..1000')
     if type(fee) is not int or not 0 <= fee <= 3:
         raise ValueError('fee must be 0..3 bps')
-    return {'config': {'steps': steps, 'seed': seed, 'fee': fee},
+    payload = {'config': {'steps': steps, 'seed': seed, 'fee': fee},
             'sessions': {regime.value: {name: run_session(regime, name, steps, seed, fee)
                                        for name in STRATEGIES} for regime in Regime},
             'evidence': read_evidence(root)}
+    payload['validation'] = build_validation(root, payload)
+    return payload
 
 
 def render_html(template, payload):
@@ -111,6 +116,11 @@ def render_html(template, payload):
 def generate(root, output, steps=240, seed=42, fee=1):
     payload = build_payload(root, steps, seed, fee)
     template = (root / 'web' / 'dashboard.html').read_text(encoding='utf-8')
+    receipt = os.environ.get('AEGIS_SAMPLE_RECEIPT')
+    if receipt:
+        receipt = json.loads(receipt)
+        elapsed = monotonic() - receipt['started']
+        payload['validation']['execution'] = {'tests': receipt['tests'], 'test_seconds': receipt['test_seconds'], 'all_passed': receipt['all_passed'], 'elapsed_before_render': elapsed}
     html = render_html(template, payload)
     output.parent.mkdir(parents=True, exist_ok=True)
     tmp = output.with_suffix('.tmp')

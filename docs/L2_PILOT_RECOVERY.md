@@ -1,0 +1,7 @@
+# Calibration pilot recovery
+
+The original fixed pilot failed on 2026-11-02 04 UTC with `invalid trade continuity`. The precise fault must be established by local full trade audit. No missing trade is synthesized, timestamps reordered, or strict checks disabled. The original pilot is incomplete; this is a separately labeled recovered pilot, not the original frozen sample or full 72-hour calibration.
+
+For each of the nine original slots (04, 12, 20 UTC on Nov 1–3), attempt the original hour and, only on a confirmed trade continuity failure, the next hour and then the following hour. Stop on other errors or exhausted candidates. These disjoint candidates stay within calibration dates. Selection does not inspect PnL or model estimates. The original strict hourly loader and its code hash are unchanged, preserving compatible verified receipts. Log every attempt and exact diagnostic in ignored local `pilot_recovery_audit.json`; write the successful aggregate separately to `queue_ev_calibration_pilot_recovered.json`. No development/holdout access. Excluding corrupted hours may introduce availability bias; not a substitute for full-day evaluation. Do not publish restricted raw or derived data without permission.
+
+Run `python benchmarks/l2_pilot_recovery.py --max-mib 1024 --accept-personal-research-terms` after installing the existing pinned optional decoder. The original multiday runner remains unchanged.

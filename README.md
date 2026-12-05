@@ -12,7 +12,7 @@ Prerequisite: CPython **3.11.9** (reference runtime). No third-party Python pack
 python run.py
 ```
 
-This runs all tests, generates 40 deterministic sample sessions and writes `results/dashboard.html`. Open that file in a browser. The command fails on a test failure or timeout and has a 175-second subprocess budget. Windows verification before final dashboard integration: 165 tests, 4.984 seconds end-to-end. The native Windows run is the verified release path. `requirements.lock` is intentionally empty and `.python-version` pins the interpreter; this is the canonical source-run path.
+This runs all tests, generates 40 deterministic sample sessions and writes `results/dashboard.html`. Open that file in a browser. The command fails on a test failure or timeout and has a 175-second subprocess budget. Windows verification before the final local report-audit extension: 262 tests, 5.328 seconds end-to-end. The native Windows run is the verified release path. `requirements.lock` is intentionally empty and `.python-version` pins the interpreter; this is the canonical source-run path.
 
 Optional Docker (requires Docker and access to its base image; not tested on the candidate laptop):
 
@@ -93,8 +93,8 @@ Scale test (1 bps, seed 2027, three repetitions): 400 vs 4,000 steps took 0.0519
 ## Limits and next steps
 
 - No actual tournament protocol, endpoint or exchange credentials were supplied. `QuoteSession` is a tested quote proposal boundary, not a live adapter. It relies on the caller's authoritative cancellation and fill reconciliation.
-- The synthetic exchange is synchronous and its exogenous reference/flow are simplified. Historical execution has no queue reconstruction or market impact and assumes synchronous cancellation. Final marked PnL includes open inventory; the terminal audit separately estimates flattening when displayed depth suffices.
-- Risk halts block new quotes and cancel simulated resting orders; adverse market movement can still increase losses on existing inventory. No brokerage margin or portfolio risk model is implemented.
+- The synthetic exchange is synchronous and its exogenous reference/flow are simplified. Original LOBSTER execution has no queue reconstruction or market impact and assumes synchronous cancellation. The separate optional L2 extension models queue-ahead and delayed cancellation, with unresolved execution ambiguity. Final marked PnL includes open inventory; the terminal audit separately estimates flattening when displayed depth suffices.
+- Risk halts block new quotes and cancel simulated resting orders; adverse market movement can still increase losses on existing inventory. No brokerage margin or live multi-asset portfolio risk model is implemented; the optional spot replay enforces simulated funding and outstanding order reservations.
 - Proposed 10× remediation: incremental depth updates, internal FIFO deques, streamed event traces and per-symbol single-writer sharding with serialized portfolio risk. These are proposed, not measured optimizations.
 
 ## Research and AI audit
@@ -104,3 +104,11 @@ Independent implementation, informed by Avellaneda–Stoikov (2008), Cont–Kuka
 ### Optional online adaptation experiment
 
 See [online adaptive candidate and freshness watchdog](docs/ONLINE_ADAPTIVE.md). This is an experimental extension, selectable in the offline terminal. The preferred general-purpose strategy and frozen benchmark evidence remain unchanged. In 128 paired synthetic runs, Online Adaptive mean PnL was 3324.70 vs 3359.76 at 1 bps, and 813.95 vs 716.91 at 3 bps, with lower mean drawdown at both fees. In matched historical diagnostics it remained net negative in all four inspected windows. See `results/online_evaluation.json`. The timed adapter watchdog is caller-driven; no real network, order acknowledgement or live execution has been validated.
+
+### Validation and performance margins
+
+The generated dashboard opens on the validation scorecard: current test execution, replay reconciliation, saved-report consistency, matched strategy margins, per-regime outcomes, risk and scalability targets, and explicit failed/unverified historical and live criteria. See [validation methodology](docs/VALIDATION.md). These are diagnostic targets, not an official assignment grade.
+
+### Optional queue-aware historical research (local only)
+
+The optional L2 modules add anchored native-sequence validation, order-flow features, fill-conditioned calibration, conservative queue-ahead, entry/cancellation latency, funded spot portfolios and depth-based liquidation. These experiments do not replace the default synthetic candidate. No sustained historical profitability or independent holdout result is claimed. See [research closeout](docs/L2_CLOSEOUT.md) for the frozen experiment design, limitations, and local-only reproduction commands. The mandatory `python run.py` remains dependency-free; `requirements-l2.lock` pins the optional Parquet decoder. Restricted data, derived reports and generated local dashboards must remain outside Git.
