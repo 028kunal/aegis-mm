@@ -1,4 +1,4 @@
-name: AEGIS-MM verification
+﻿name: AEGIS-MM verification
 on:
   push:
   pull_request:
@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-24.04, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 5
     steps:
@@ -20,3 +20,4 @@ jobs:
           python-version: '3.11.9'
       - name: Offline sample evaluation
         run: python run.py
+
