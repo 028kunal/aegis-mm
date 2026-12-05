@@ -1,0 +1,6 @@
+[project]
+name = "aegis-mm"
+version = "0.1.0"
+description = "Adaptive Adversarial Market-Making Engine"
+requires-python = ">=3.11,<3.12"
+dependencies = []
