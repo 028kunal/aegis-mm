@@ -5,11 +5,13 @@ from pathlib import Path
 
 from .evaluation import factory
 from .matched import matched_factory
+from .online import OnlineAdaptive
+from .cost_aware import CostPolicy
 from .ledger import FeeSchedule, MONEY_SCALE
 from .market_tape import Regime, TapeConfig
 from .simulator import SimulationConfig, Simulator
 
-STRATEGIES = ('fixed', 'inventory', 'aegis_cost', 'selective_edge')
+STRATEGIES = ('fixed', 'inventory', 'aegis_cost', 'selective_edge', 'online_adaptive')
 
 
 class Observer:
@@ -31,7 +33,13 @@ class Observer:
 
 def run_session(regime, strategy, steps=240, seed=42, fee=1):
     config = SimulationConfig(TapeConfig(steps, seed, regime), fees=FeeSchedule(fee, 1))
-    observer = Observer(matched_factory(strategy, fee) if strategy == 'selective_edge' else factory(strategy, fee))
+    if strategy == 'online_adaptive':
+        policy = OnlineAdaptive(CostPolicy(maker_bps=fee))
+    elif strategy == 'selective_edge':
+        policy = matched_factory(strategy, fee)
+    else:
+        policy = factory(strategy, fee)
+    observer = Observer(policy)
     result = Simulator(config).run(observer)
     return {'summary': {'pnl': result.final_pnl_units / MONEY_SCALE,
                         'drawdown': result.max_drawdown_units / MONEY_SCALE,
@@ -62,7 +70,8 @@ def read_evidence(root):
              'historical_edge_diagnostic': ('classification', 'model', 'runs'),
              'historical_matched': ('classification', 'model', 'runs'),
              'historical_quote_value': ('classification', 'model', 'runs', 'refresh_ns'),
-             'historical_terminal_audit': ('classification', 'model', 'runs', 'refresh_ns')}
+             'historical_terminal_audit': ('classification', 'model', 'runs', 'refresh_ns'),
+             'online_evaluation': ('classification', 'summary', 'paired', 'historical')}
     evidence = {}
     for name, fields in specs.items():
         path = root / 'results' / (name + '.json')
@@ -72,7 +81,7 @@ def read_evidence(root):
         data = json.loads(raw)
         if not isinstance(data, dict):
             raise ValueError(f'invalid report: {name}')
-        if 'smoke' in str(data.get('classification', '')).lower():
+        if data.get('smoke') is True or 'smoke' in str(data.get('classification', '')).lower():
             raise ValueError(f'smoke report is not final evidence: {name}')
         evidence[name] = {k: data[k] for k in fields if k in data}
         evidence[name]['sha256'] = hashlib.sha256(raw).hexdigest()

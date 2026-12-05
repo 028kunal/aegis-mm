@@ -18,7 +18,7 @@ Provide passive two-sided liquidity while balancing spread capture against inven
 3. Construct causal observations, score adaptive passive quotes, validate risk independently and match admitted orders.
 4. Reconcile accounting and inspect the generated offline terminal. Optional LOBSTER replay checks real market observations under hypothetical execution assumptions.
 
-AEGIS Cost-Aware is the general-purpose candidate; selective-edge and empirical models remain historical experiments. Interpretable online signals avoid heavyweight training and reduce latency.
+AEGIS Cost-Aware is the general-purpose candidate; online-adaptive, selective-edge and empirical models remain experimental. Interpretable online signals avoid heavyweight training and reduce latency.
 
 ## 3. User Interface Design
 
@@ -26,7 +26,7 @@ The self-contained HTML terminal provides Overview, Historical Analysis, Synthet
 
 ## 4. System Architecture & Technical Approach
 
-A single-writer heap/dictionary limit order book enforces price-time priority. An exact integer FIFO ledger uses 10,000 monetary units per tick-lot and doubled integer midpoint marks. Immutable observations exclude future flow and hidden scenario labels. A bounded EWMA estimates trend, RMS volatility, flow imbalance and negative markout toxicity. Inventory shifts the quote center; volatility and toxicity widen spreads; order sizes adapt to exposure. The fee wrapper evaluates twice immediate net midpoint edge as `s*(M-2*p)*10000 - 2*p*f`, with side sign `s`, doubled midpoint `M`, quote `p`, and fee bps `f`. A bounded inventory-reduction exception permits risk reduction. This is a research-inspired heuristic, not a closed-form optimum. A quote-only adapter provides a venue-independent interface, not tournament connectivity.
+A single-writer heap/dictionary limit order book enforces price-time priority. An exact integer FIFO ledger uses 10,000 monetary units per tick-lot and doubled integer midpoint marks. Immutable observations exclude future flow and hidden scenario labels. A bounded EWMA estimates trend, RMS volatility, flow imbalance and negative markout toxicity. Inventory shifts the quote center; volatility and toxicity widen spreads; order sizes adapt to exposure. The fee wrapper evaluates twice immediate net midpoint edge as `s*(M-2*p)*10000 - 2*p*f`, with side sign `s`, doubled midpoint `M`, quote `p`, and fee bps `f`. A bounded inventory-reduction exception permits risk reduction. This is a research-inspired heuristic, not a closed-form optimum. A quote-only adapter and caller-driven freshness watchdog provide a venue-independent interface, not tournament connectivity.
 
 ## 5. Invariants, Concurrency & Edge Conditions
 
@@ -34,7 +34,7 @@ Single-writer sequencing, positive integer ticks/lots, maker-price fills, self-t
 
 ## 6. Empirical Benchmarks & Performance Metrics
 
-Windows 10.0.26200, Python 3.11.9, i7-1360P, 12 cores/16 threads, ~16 GiB RAM. 648 synthetic holdout/ablation/stress runs, 400 steps each, completed in 37.59s. Primary holdout: eight seeds across eight regimes, zero maker bps. Candidate mean net PnL +4409.23 tick-lots versus fixed -2858.59 and inventory +1003.95; mean drawdown 342.33 versus 6664.27; 61/64 positive. Original adaptive mean was +4549.11. Paired candidate-minus-inventory bootstrap interval [3229.14,3588.19] (eight seed clusters). Four new confirmation seeds at one maker bps: +3138.54 mean, 29/32 positive, max position 21/50. Three-bps stress mean -607.86. Two 2012 NASDAQ sample instruments: cost-aware original replay lost ~$395.96. Empirical candidate +$53.84 over three windows/34 shares, with Apple gains entirely open directional PnL. Historical fills are hypothetical, not queue-reconstructed or live. No sustained historical spread-capture claim.
+Windows 10.0.26200, Python 3.11.9, i7-1360P, 12 cores/16 threads, ~16 GiB RAM. 648 synthetic holdout/ablation/stress runs, 400 steps each, completed in 37.59s. Primary holdout: eight seeds across eight regimes, zero maker bps. Candidate mean net PnL +4409.23 tick-lots versus fixed -2858.59 and inventory +1003.95; mean drawdown 342.33 versus 6664.27; 61/64 positive. Original adaptive mean was +4549.11. Paired candidate-minus-inventory bootstrap interval [3229.14,3588.19] (eight seed clusters). Four new confirmation seeds at one maker bps: +3138.54 mean, 29/32 positive, max position 21/50. Three-bps stress mean -607.86. Two 2012 NASDAQ sample instruments: cost-aware original replay lost ~$395.96. Empirical candidate +$53.84 over three windows/34 shares, with Apple gains entirely open directional PnL. Historical fills are hypothetical, not queue-reconstructed or live. No sustained historical spread-capture claim. Online adaptation (128 paired synthetic runs) improved 3-bps mean PnL from 716.91 to 813.95, but lowered 1-bps mean PnL and remained historically net negative.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 

@@ -12,7 +12,7 @@ Prerequisite: CPython **3.11.9** (reference runtime). No third-party Python pack
 python run.py
 ```
 
-This runs all tests, generates 32 deterministic sample sessions and writes `results/dashboard.html`. Open that file in a browser. The command fails on a test failure or timeout and has a 175-second subprocess budget. Windows verification before the release adapter: 145 tests, 4.313 seconds end-to-end. CI reruns the command on Windows and Linux. `requirements.lock` is intentionally empty and `.python-version` pins the interpreter; this is the canonical source-run path.
+This runs all tests, generates 40 deterministic sample sessions and writes `results/dashboard.html`. Open that file in a browser. The command fails on a test failure or timeout and has a 175-second subprocess budget. Windows verification before final dashboard integration: 165 tests, 4.984 seconds end-to-end. The native Windows run is the verified release path. `requirements.lock` is intentionally empty and `.python-version` pins the interpreter; this is the canonical source-run path.
 
 Optional Docker (requires Docker and access to its base image; not tested on the candidate laptop):
 
@@ -68,6 +68,7 @@ For individual scripts set the source path first: PowerShell `$env:PYTHONPATH = 
 | `python benchmarks/edge_replay.py` | Timed historical replay and selective candidate |
 | `python benchmarks/matched_replay.py` | Equal position/order caps |
 | `python benchmarks/quote_value_replay.py` | Empirical calibration and later observations |
+| `python benchmarks/online_evaluation.py --historical` | Experimental online OFI adaptation and matched historical diagnostics |
 | `python benchmarks/terminal_audit.py` | Realized/open PnL, paired shares and estimated liquidation |
 
 Optional historical input: LOBSTER level-one AAPL and AMZN, 2012-06-21. Obtain unmodified sample archives from the [official sample page](https://php.lobsterdata.com/info/DataSamples.php), place them in `data/raw/`, and run without `--download` if necessary. Raw archives are not redistributed. Reported SHA-256 values record provenance, not publisher verification. See [format and execution assumptions](docs/HISTORICAL_REPLAY.md). Committed JSON reports record the candidate's measured runs. Reruns can change timing fields; do not overwrite frozen evidence without an explicit new experiment. The sample runner only regenerates HTML.
@@ -99,3 +100,7 @@ Scale test (1 bps, seed 2027, three repetitions): 400 vs 4,000 steps took 0.0519
 ## Research and AI audit
 
 Independent implementation, informed by Avellaneda–Stoikov (2008), Cont–Kukanov–Stoikov (2014), Guéant–Lehalle–Fernandez-Tapia, Stoikov's micro-price and HftBacktest. See [research notes](docs/QUOTE_VALUE.md), [AI precision audit](docs/AI_AUDIT_001.md), [fee audit](docs/COST_AWARE.md) and [historical accounting audit](docs/TERMINAL_AUDIT.md). AI assistance is disclosed in the submission report; verify and defend the actual implementation.
+
+### Optional online adaptation experiment
+
+See [online adaptive candidate and freshness watchdog](docs/ONLINE_ADAPTIVE.md). This is an experimental extension, selectable in the offline terminal. The preferred general-purpose strategy and frozen benchmark evidence remain unchanged. In 128 paired synthetic runs, Online Adaptive mean PnL was 3324.70 vs 3359.76 at 1 bps, and 813.95 vs 716.91 at 3 bps, with lower mean drawdown at both fees. In matched historical diagnostics it remained net negative in all four inspected windows. See `results/online_evaluation.json`. The timed adapter watchdog is caller-driven; no real network, order acknowledgement or live execution has been validated.
