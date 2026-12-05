@@ -1,0 +1,19 @@
+# Historical market replay (external evaluation)
+
+Source: LOBSTER official sample page https://php.lobsterdata.com/info/DataSamples.php and format https://php.lobsterdata.com/info/DataStructure.php. The provider reconstructs historical NASDAQ TotalView-ITCH data. We use AAPL and AMZN, 2012-06-21, one level. Download original archives locally; redistribution permission is not assumed. `data/raw/` is ignored. No API key is required. Record the archive SHA-256 and exact member names; this is provenance, not a pre-verified publisher checksum.
+
+From the repository root with `PYTHONPATH=src`:
+
+```
+python benchmarks/historical_replay.py --download --rows 30000
+```
+
+If downloading fails, manually download the level-1 sample ZIPs from the official page and place the unmodified archives in `data/raw/`; run without `--download`. The default selects the first 30,000 aligned event/book rows per symbol, not the best-performing segment. For more coverage increase `--rows`; a bounded prefix validates only that prefix. `--symbols AAPL` runs one instrument if needed. Use `--latency-ns 0` (still excludes equal timestamps), `--maker-bps 0` for sensitivity, not for selecting the best reported result. The default 1ms activation delay and 1bp maker fee are assumptions, not historical venue fee/latency claims. The output JSON contains provenance, input selection, runtime environment, fills, net PnL and drawdown in USD, volume, maximum position, risk halt reason and timings.
+
+## Execution and causality
+
+LOBSTER row k's message causes the transition from book row k-1 to row k. We process the message against quotes submitted *after* row k-1, then expose row k and generate the next quotes. The first row cannot fill the candidate. Timestamps are parsed as exact nanoseconds, preserving equal-timestamp ordering; equal-timestamp fills are excluded. Raw prices are 1/10000 USD; the model uses one-cent ticks, rounding the bid down and ask up. The mark is the exact midpoint of that rounded book, or the most recent valid mark when the book is unavailable. Volume is in shares; ledger units are 1/10000 cent. The independent risk gate reserves one-sided exposure, validates price/size and checks loss/drawdown. A type-7 halt or quotation-only event clears quotes until trading resumes. Only type-4 visible execution events are eligible, and only when their trade price strictly traverses an eligible resting quote and the activation delay has elapsed. No at-touch, hidden, auction, cancellation or same-timestamp fills. Candidate fills are capped at the historical event volume and execute at the candidate limit. Each quote expires synchronously at the next event. All three strategies receive identical historical events and risk limits.
+
+## Limitations
+
+This is a conservative *heuristic* counterfactual, not actual execution, queue reconstruction or a guarantee of lower-bound PnL. One-level data cannot establish queue position, market impact, actual fills or order cancellations in a modified market. Historical order flow is exogenous to the candidate; quotes last only one event and cancel instantly, which can reduce fill opportunities and understate cancellation risk. A one-cent approximation and event-driven signal cadence differ from synthetic simulation. There is no calibrated market impact, closing liquidation, brokerage margin or live execution. A final position is marked, not liquidated; losses can continue after a risk halt. Low/zero fills are meaningful and must be reported, not silently replaced by more favorable assumptions. The samples are two instruments on one old trading date, not proof of contemporary generalization. This external replay is optional and network-independent after acquisition; synthetic evaluation remains the mandatory offline run. No strategy parameters are fitted to these files in this phase.
