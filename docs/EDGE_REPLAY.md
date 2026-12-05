@@ -1,0 +1,19 @@
+# Historical replay audit and experimental selective quoting
+
+## Why this experiment exists
+
+The original AAPL/AMZN prefixes are development evidence: all six historical runs lost money, and the original cost-aware candidate remained negative even before fees. The one-event quote lifetime also prevents a quote from filling when intervening messages occur before its activation time. This is a modelling assumption, not a proof that correcting it improves PnL. Preserve both original JSON reports unchanged.
+
+## Timed replay (separate model)
+
+A candidate issues a batch at the first observed event at or after its previous batch's expiry. Orders activate after 1 ms, strictly after the issuance timestamp, and expire at a fixed elapsed-time deadline. Partial quantities persist across intervening events. At each observed event, independently revalidate reservations against the current book; cancel crossed or unsafe orders and cancel all on a halt. A historical visible execution must strictly traverse the candidate price and only its observed volume can fill the corresponding passive side. Never fill equal-price, hidden, cancellation or halt events. Observe post-event BBO and signed trade only after processing that event. Orders are never submitted against the event already observed. Cancels/expiry are synchronous; this is a simplified counterfactual model with no candidate market impact, queue reconstruction, asynchronous cancellation acknowledgement or forced terminal liquidation. Activation-time passivity is approximated using observed book updates. Timed versus original PnL is not an apples-to-apples strategy comparison; use the four strategies within each timed configuration.
+
+## Experimental strategy
+
+PublicMarkout estimates a side-specific EWMA of adverse midpoint change after an observed aggressive trade, with an event horizon of 16 and smoothing 0.08. A label is available only at the due observation, and missed horizons are discarded. This is a public-flow proxy, not conditional fill probability. The quote buffer incorporates maker fee allowance, minimum immediate edge, nonnegative adverse markout estimate, EWMA volatility and directional risk. Inventory-reducing quotes can narrow the uncertainty buffer but still cover fee allowance and immediate edge; position-increasing size is capped by a soft inventory budget of 10, order size 2. All orders still pass the independent risk gateway. These constants are experimental, not fitted to the suffix. No guarantee of positive net PnL.
+
+## Predeclared evaluation
+
+Archive SHA-256 must equal the original downloaded samples. Compare cost-aware fixed, inventory, original AEGIS and selective-edge using the same fees, risk settings and timing. First 30,000 events per symbol are development: sensitivity at 10, 100 and 1,000 ms expiry. Next up to 30,000 events are a disjoint chronological suffix at the predeclared 100 ms expiry; if fewer than 1,000 events remain, report insufficient rather than replace the window. Reset strategy, ledger and risk for each window. Both symbols are from one date, so this is not independent-day validation. Do not select settings on the suffix and describe it as an untouched test afterward. Report net/gross PnL, fees, max drawdown, fill volume, active quote-event fraction, position, halts and actual row counts. Zero fills are not a profitability success. The active-event fraction includes inactive/ halted time in its denominator and is not wall-clock uptime. Model changes and risk/participation tradeoffs must be disclosed. No original dataset redistribution.
+
+Run `python benchmarks/edge_replay.py` with `PYTHONPATH=src` and the original local archives. Outputs `results/historical_edge_diagnostic.json`, separately from the original evidence. Real archives were not present in the development environment; tests and benchmark smoke used controlled fixtures only.
