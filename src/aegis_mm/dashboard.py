@@ -60,7 +60,9 @@ def read_evidence(root):
              'historical_replay': ('model', 'datasets', 'selection', 'latency_ns', 'maker_bps'),
              'historical_cost_aware': ('model', 'datasets', 'selection', 'latency_ns', 'maker_bps'),
              'historical_edge_diagnostic': ('classification', 'model', 'runs'),
-             'historical_matched': ('classification', 'model', 'runs')}
+             'historical_matched': ('classification', 'model', 'runs'),
+             'historical_quote_value': ('classification', 'model', 'runs', 'refresh_ns'),
+             'historical_terminal_audit': ('classification', 'model', 'runs', 'refresh_ns')}
     evidence = {}
     for name, fields in specs.items():
         path = root / 'results' / (name + '.json')

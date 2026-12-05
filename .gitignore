@@ -19,3 +19,5 @@ dist/
 .DS_Store
 Thumbs.db
 results/raw/
+
+results/dashboard.html

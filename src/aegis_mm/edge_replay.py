@@ -2,10 +2,46 @@
 from dataclasses import dataclass, replace
 from .domain import MarketSnapshot, OrderIntent, Side, require_int
 from .historical import Event, ReplayConfig, ReplayResult, RAW_PER_TICK
-from .ledger import ExecutionLedger, DrawdownTracker, MONEY_SCALE
+from .ledger import ExecutionLedger, DrawdownTracker, MONEY_SCALE, Account
 from .order_book import Fill, RestingOrder
 from .risk import RiskGate
 from .simulator import Observation, Strategy
+
+@dataclass(frozen=True, slots=True)
+class TerminalAudit:
+    realized_gross_units: int
+    open_gross_units: int
+    fees_units: int
+    bought: int
+    sold: int
+    closed_pairs: int
+    flat_pnl_estimate_units: int | None
+    flat_estimate_status: str
+
+
+def audit_terminal(account: Account, market: MarketSnapshot, mark2: int, trading: bool, taker_bps: int) -> TerminalAudit:
+    """Decompose marked PnL; estimate a hypothetical immediate BBO close only if depth suffices."""
+    require_int('taker_bps', taker_bps)
+    if taker_bps > MONEY_SCALE: raise ValueError('invalid fee')
+    q=account.position; v=account.volume
+    if abs(q)>v or (v+q)%2: raise ValueError('invalid inventory/volume reconciliation')
+    bought=(v+q)//2; sold=(v-q)//2
+    realized=account.realized_gross_units; opened=account.unrealized_units(mark2)
+    pnl=account.pnl_units(mark2)
+    if realized+opened-account.fees_units!=pnl: raise AssertionError('PnL reconciliation')
+    flat=None; status='unavailable'
+    if not q:
+        flat=pnl; status='already_flat'
+    elif trading and market.best_bid is not None and market.best_ask is not None:
+        price=market.best_bid if q>0 else market.best_ask
+        depth=market.bid_size if q>0 else market.ask_size
+        if depth>=abs(q):
+            flat=pnl+q*(2*price-mark2)*(MONEY_SCALE//2)-abs(q)*price*taker_bps
+            status='displayed_bbo_estimate'
+        else: status='insufficient_displayed_depth'
+    else: status='halt_or_missing_book'
+    return TerminalAudit(realized,opened,account.fees_units,bought,sold,min(bought,sold),flat,status)
+
 
 @dataclass(frozen=True, slots=True)
 class TimedResult:
@@ -17,6 +53,7 @@ class TimedResult:
     accepted_orders: int
     expired_or_cancelled: int
     visible_volume: int
+    terminal: TerminalAudit
 
 
 def effective_book(m, orders):
@@ -106,4 +143,4 @@ def replay_timed(events, strategy: Strategy, config=ReplayConfig(), *, refresh_n
         prev=e; rows+=1
     if rows<2: raise ValueError('at least two events required')
     ledger.verify_invariants(mark2); a=ledger.account('candidate')
-    return TimedResult(ReplayResult(rows,visible,ledger.fill_count,volume,a.pnl_units(mark2),dd.max_drawdown_units,a.position,maxpos,a.fees_units,rejected,gate.halt_reason,start,prev.timestamp_ns),eligible,active,decisions,refreshes,accepted,cancelled,visible_volume)
+    return TimedResult(ReplayResult(rows,visible,ledger.fill_count,volume,a.pnl_units(mark2),dd.max_drawdown_units,a.position,maxpos,a.fees_units,rejected,gate.halt_reason,start,prev.timestamp_ns),eligible,active,decisions,refreshes,accepted,cancelled,visible_volume,audit_terminal(a,prev.market,mark2,trading,c.fees.taker_bps))
