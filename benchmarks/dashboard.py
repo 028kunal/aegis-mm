@@ -14,7 +14,7 @@ def main():
     p.add_argument('--output', type=Path, default=ROOT / 'results' / 'dashboard.html')
     args = p.parse_args()
     payload = generate(ROOT, args.output, args.steps, args.seed, args.fee)
-    print(f'Generated {len(payload["sessions"])*3} synthetic sessions; evidence: {", ".join(payload["evidence"]) or "none"}')
+    print(f'Generated {sum(len(g) for g in payload["sessions"].values())} synthetic sessions; evidence: {", ".join(payload["evidence"]) or "none"}')
     print(f'Dashboard: {args.output.resolve()}')
 
 

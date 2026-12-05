@@ -4,11 +4,12 @@ import json
 from pathlib import Path
 
 from .evaluation import factory
+from .matched import matched_factory
 from .ledger import FeeSchedule, MONEY_SCALE
 from .market_tape import Regime, TapeConfig
 from .simulator import SimulationConfig, Simulator
 
-STRATEGIES = ('fixed', 'inventory', 'aegis_cost')
+STRATEGIES = ('fixed', 'inventory', 'aegis_cost', 'selective_edge')
 
 
 class Observer:
@@ -30,7 +31,7 @@ class Observer:
 
 def run_session(regime, strategy, steps=240, seed=42, fee=1):
     config = SimulationConfig(TapeConfig(steps, seed, regime), fees=FeeSchedule(fee, 1))
-    observer = Observer(factory(strategy, fee))
+    observer = Observer(matched_factory(strategy, fee) if strategy == 'selective_edge' else factory(strategy, fee))
     result = Simulator(config).run(observer)
     return {'summary': {'pnl': result.final_pnl_units / MONEY_SCALE,
                         'drawdown': result.max_drawdown_units / MONEY_SCALE,
@@ -38,6 +39,7 @@ def run_session(regime, strategy, steps=240, seed=42, fee=1):
                         'fees': result.fees_units / MONEY_SCALE,
                         'max_position': max(abs(r.position) for r in result.records),
                         'position_limit': config.position_limit,
+                        'soft_limit': 10 if strategy == 'selective_edge' else config.position_limit,
                         'halt': result.halt_reason,
                         'rejections': result.total_rejected_orders},
             'records': [{'step': r.step, 'regime': r.regime, 'price': r.next_reference_ticks,
@@ -56,7 +58,9 @@ def read_evidence(root):
     specs = {'holdout': ('classification', 'summary', 'paired_comparisons', 'ablation_comparisons', 'fee_stress_summary', 'limitations'),
              'performance': ('classification', 'scale_cases', 'ratios', 'confirmation_summary', 'confirmation_paired', 'limitations', 'environment'),
              'historical_replay': ('model', 'datasets', 'selection', 'latency_ns', 'maker_bps'),
-             'historical_cost_aware': ('model', 'datasets', 'selection', 'latency_ns', 'maker_bps')}
+             'historical_cost_aware': ('model', 'datasets', 'selection', 'latency_ns', 'maker_bps'),
+             'historical_edge_diagnostic': ('classification', 'model', 'runs'),
+             'historical_matched': ('classification', 'model', 'runs')}
     evidence = {}
     for name, fields in specs.items():
         path = root / 'results' / (name + '.json')
