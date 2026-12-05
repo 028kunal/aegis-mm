@@ -1,0 +1,12 @@
+# Research-inspired quote-value experiment
+
+References (independent implementation, no external source copied):
+- HftBacktest, https://github.com/nkaz001/hftbacktest — queue position, latency and fill assumptions. Our model remains strict-through; it does not implement HftBacktest's queue model.
+- Cartea, Donnelly & Jaimungal (2018), Enhancing trading strategies with order book signals, https://doi.org/10.1080/1350486X.2018.1434009 — imbalance as a conditioning signal.
+- Stoikov (2018), The micro-price, https://doi.org/10.1080/14697688.2018.1489139 — short-term fair value estimation. Our coarse imbalance bins are not the paper's micro-price estimator.
+- Order scoring, bandit learning and order cancellations, https://www.sciencedirect.com/science/article/pii/S0165188921002220 — motivates jointly estimating execution and payoff, not just widening spreads.
+- Guéant, Lehalle & Fernandez-Tapia, https://arxiv.org/abs/1105.3115 — inventory-constrained control. Our linear penalty is a heuristic, not a GLFT solution.
+
+For each 100ms training window, independently score a single-share passive shadow order at 0/1/2/4/8/16/32 ticks outside the BBO, on each side. Trades must occur after activation and strictly through the quote; crossed or invalid books cancel reservations. Windows crossing trading halts or incomplete at the split boundary are excluded. The payoff is signed price-to-last-observed-mid at window expiry less the maker fee; no-fill payoff is zero. It estimates P(fill) * E(net markout | fill). Use coarse imbalance/spread cells with pooled fallback, minimum 30 observations and 5 fills, positive conditional payoff, and an inventory penalty. A frozen training map is applied to the later windows. This is a small empirical candidate, not a faithful replication of any paper or repository.
+
+Train only on rows 1–30,000 of each stock; evaluate rows 30,001–60,000 (reused diagnostic) and rows 60,001–90,000 if present (previously unused same-day observations). All five strategies use the same timed replay, fee, 10-unit position cap and 2-unit order cap. Report net, gross, fees, drawdown, executed volume and participation; zero activity is not success. The training score is not full-session PnL, ignores queue position, assumes independent shadow fills, and does not model terminal liquidation, inventory path or impact. The strategy may lose or decline to quote. No tuning on the newly evaluated suffix; further independent days/instruments are needed. Keep all prior reports.
