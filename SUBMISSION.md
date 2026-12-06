@@ -3,43 +3,47 @@
 Candidate Name: Kunal P Jain
 Institution & Roll Identifier: VIT Chennai | 23BRS1288
 GitHub Repository Link: https://github.com/028kunal/aegis-mm
-Target Commit Hash: 1788791cb57c00fe386e97a9247f8951bf60331d
+Target Commit Hash: 828522639bfd7cd5116f41a5e71f8b4ff09f5a89
 
-The hash above identifies the verified implementation commit preceding this report-only commit. The final repository SHA is supplied separately to the campus coordinator to avoid a self-referential commit hash.
+This identifies the implementation commit; the coordinator receives the exact subsequent report-only commit SHA, avoiding self-reference.
 
 ## 1. Problem Definition
 
-Provide passive two-sided liquidity while balancing spread capture against inventory exposure, transaction costs and adverse selection. A robust agent should operate causally, reject unsafe quotes and generalize beyond development scenarios. Synthetic profitability is not equivalent to live profitability.
+Provide passive liquidity while controlling inventory, transaction costs and adverse selection. The agent must generalize to unseen and adversarial markets. Synthetic profitability does not establish live profitability.
 
 ## 2. Solution Approach with Use Case
 
-1. Run `python run.py` on CPython 3.11.9; no external packages or data are necessary.
-2. Replay seeded normal, trending, volatile, liquidity-drought, toxic, competitive and mixed markets.
-3. Construct causal observations, score adaptive passive quotes, validate risk independently and match admitted orders.
-4. Reconcile accounting and inspect the generated offline terminal. Optional historical replays use hypothetical execution; they are not live trading.
+1. Run `python run.py` on CPython 3.11.9 without external packages or downloads.
+2. Generate seeded normal, trending, volatile, liquidity-drought, toxic, competitive and mixed market scenarios.
+3. Generate causal quotes, independently validate risk, match orders and reconcile the ledger.
+4. Inspect the offline terminal; optionally run `python scripts/verify_extension.py` for mock execution and recovery demonstrations.
 
-AEGIS Cost-Aware is the general-purpose candidate; online-adaptive, selective-edge and empirical models remain experimental. Interpretable signals avoid heavyweight training.
+AEGIS Cost-Aware remains the default. ML candidates remain experimental because historical economic gates failed. Lightweight signals prioritize interpretability.
 
 ## 3. User Interface Design
 
-The offline HTML terminal offers five views, filters, playback, price/PnL/inventory charts, risk diagnostics and report hashes. It clearly separates synthetic tick-lots from hypothetical historical USD and displays losses. The validation view reconciles 40 fresh traces and selected saved reports, showing measured margins and failed/unverified diagnostic checks.
+The offline HTML terminal provides five views, playback, filters, PnL, inventory, risk and evidence hashes. It separates synthetic tick-lots from hypothetical historical USD. An operational summary distinguishes saved mock metrics from fresh replay and displays failed readiness conditions.
 
 ## 4. System Architecture & Technical Approach
 
-A single-writer limit order book enforces price-time priority. An exact integer FIFO ledger uses 10,000 monetary units per tick-lot and doubled integer midpoint marks. Observations exclude future flow and hidden scenario labels. A bounded EWMA estimates trend, RMS volatility, flow imbalance and negative markout toxicity. Inventory shifts the quote center; volatility and toxicity widen spreads; order sizes adapt to exposure. The fee wrapper evaluates twice immediate net midpoint edge as `s*(M-2*p)*10000 - 2*p*f`, with side sign `s`, doubled midpoint `M`, quote `p`, and fee bps `f`. A bounded inventory-reduction exception permits risk reduction. This is a research-inspired heuristic, not a closed-form optimum. A quote-only adapter and caller-driven freshness watchdog provide a venue-independent interface, not tournament connectivity.
+A single-writer price-time-priority book matches at maker price. Integer FIFO accounting uses 10,000 monetary units per tick-lot and doubled integer midpoint marks. Causal EWMA trend, RMS volatility, flow imbalance and negative markout drive inventory skew, spread widening and size. Twice immediate fee-adjusted midpoint edge is `s*(M-2*p)*10000 - 2*p*f`, for side sign, doubled midpoint, price and fee bps. A bounded inventory-reduction exception permits risk reduction. Optional 21-feature logistic/ridge models estimate fill-conditioned economics and direct passive-cycle outcomes, but are not deployed.
+
+The local single-instrument long-only mock runner connects policy, independent risk, durable OMS, simulated transport and independent venue. SQLite write-ahead transactions and a hash-linked event journal reconstruct orders, cash, inventory and reservations. Unknown outcomes retain reservations; mock-fenced reconciliation permits explicit cancellation retries without resubmission or reopening. Actual venue guarantees remain unknown.
 
 ## 5. Invariants, Concurrency & Edge Conditions
 
-Single-writer sequencing, positive integer ticks/lots, maker-price fills, self-trade prevention, no duplicate fill accounting, conserved inventory and cash plus fees, FIFO reconciliation, and non-netted outstanding exposure limits. Risk checks price collars, notional, position, stale sequences and loss/drawdown halts. Tests cover partial/IOC fills, cancellation authorization, crossed books, precision, adversarial order flooding, latency and replay determinism. Halts do not eliminate open-position market risk. The release runner tests before generating samples: 269 tests passed in 3.296s; total execution 5.969s on Windows.
+Positive integer ticks/lots, no duplicate fill accounting, cash/inventory conservation, FIFO, independent outstanding exposure limits, price collars, loss/drawdown halts and stale-sequence protection. Tests cover IOC/partial fills, self-trades, precision, flooding, duplicate reports, cancel races, lost submissions, storage failure, process crashes and reconciliation. New-risk halts cannot eliminate existing inventory risk. Mock recovery requires authoritative drained streams. Residual inventory or uncertain connectivity remains NO-GO.
 
 ## 6. Empirical Benchmarks & Performance Metrics
 
-Windows 10.0.26200, Python 3.11.9, i7-1360P, 12 cores/16 threads, ~16 GiB RAM. 648 synthetic holdout/ablation/stress runs, 400 steps each, completed in 37.59s. Primary holdout: eight seeds across eight regimes, zero maker bps. Candidate mean net PnL +4409.23 tick-lots versus fixed -2858.59 and inventory +1003.95; mean drawdown 342.33 versus 6664.27; 61/64 positive. Original adaptive mean was +4549.11. Paired candidate-minus-inventory bootstrap interval [3229.14,3588.19] (eight seed clusters). Four new confirmation seeds at one maker bps: +3138.54 mean, 29/32 positive, max position 21/50. Toxic regime mean +31.75 versus inventory -4512.50 (eight seeds, zero maker fees); three-bps stress mean -607.86. Two 2012 NASDAQ sample instruments: cost-aware original replay lost ~$395.97. Empirical candidate +$53.84 over three windows/34 shares, with Apple gains entirely open directional PnL. LOBSTER fills are hypothetical, not queue-reconstructed or live. No sustained historical spread-capture claim. Online adaptation (128 paired synthetic runs) improved 3-bps mean PnL from 716.91 to 813.95, but lowered 1-bps mean PnL and remained historically net negative.
+Windows 10.0.26200, Python 3.11.9, i7-1360P (12 cores/16 threads), approximately 16 GiB RAM. 431 tests passed; one-command execution 6.921s. In 648 synthetic holdout/ablation/fee-stress runs (400 steps), primary zero-maker-bps candidate mean +4409.23 tick-lots versus fixed -2858.59 and inventory +1003.95; drawdown 342.33 versus fixed 6664.27; 61/64 positive. Original adaptive mean +4549.11. Four new seed clusters at one maker bps: +3138.54, 29/32 positive, maximum position 21/50. Three-bps primary stress mean -607.86. Two LOBSTER sample instruments (2012-06-21) cost-aware initial replay lost ~$395.97; empirical exploratory gains included directional inventory. Hypothetical fills are not queue-reconstructed or live; sustained historical profitability remains unproven. No L2 candidate qualified; restricted data/results remain local.
+
+The finite paced mock processed 600 observations, 900 accepted orders, 600 supplied fills and 8,406 journal events in 30.255s. Processing p99 68.27ms; 231/600 exceeded 50ms; restart/reconcile 3.35s. All 24 expected fault outcomes matched: 15 flat shutdowns, six residual-inventory NO-GO, three unresolved-session NO-GO. These are not exchange latency or profitability evidence.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 
-400 to 4,000 sequential steps: 0.0519s to 0.7524s median, 7715 to 5316 steps/s, quote p99 16.5 to 40.4 µs, traced peak 0.465 to 4.653 MiB. Matching `submit` and FIFO `_apply` lead self-time at 10×. Propose incremental depth, deque lots, streaming traces and single-writer per-symbol sharding with serialized portfolio risk. Throughput retention was 68.9%; no measured concurrent exchange capacity. Retained history favors auditability over bounded memory. Original LOBSTER replay omits queue position and cancellation latency; the separate optional L2 research pipeline models conservative queue-ahead, delayed cancellations, funded spot reservations, conditional fill markouts and depth-based liquidation. Ambiguous fills and market impact remain unresolved. No L2 candidate qualified; holdout untouched; restricted results stay local.
+400 to 4,000 sequential steps: throughput 7715 to 5316 steps/s; quote p99 16.5 to 40.4µs; traced peak 0.465 to 4.653 MiB. Matching `submit` and FIFO `_apply` dominate measured self-time at 10×. Propose incremental depth, deque lots, streamed traces and symbol sharding with serialized portfolio risk. Synchronous journal durability trades latency for recovery; batching requires explicit persistence guarantees. No measured concurrent exchange capacity, automatic emergency liquidation or actual tournament API integration; full-duration endurance unverified.
 
 ## 8. AI Assistance Audit Log
 
-ChatGPT (GPT-6.2) and ChatGPT Deep Research assisted literature review, architecture, coding, tests and documentation. Its initial float midpoint rounded away half ticks beyond `2**53`; exact doubled integer marks and regression tests corrected accounting. Initial historical zero fee-buffer configuration also ignored percentage costs; an integer fee-aware wrapper and comparative experiments addressed that weakness. See `docs/AI_AUDIT_001.md` and `docs/COST_AWARE.md`. Failed hypotheses remain recorded.
+ChatGPT (GPT-6.2) and Deep Research assisted research, code, tests and documentation; candidate ran Windows checks. AI-generated floating midpoint lost half ticks beyond `2**53`; exact doubled integer marks and regression tests fixed it. Lost-cancel fault tests also exposed working orders despite a halt; explicit mock-fenced recovery and cancellation retries corrected the demonstrated cases. See `docs/AI_AUDIT_001.md` and `docs/EXTENSION_CLOSEOUT.md`.
