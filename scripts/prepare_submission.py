@@ -1,5 +1,7 @@
 """Fill candidate identity and implementation SHA into the reviewed report template."""
 import argparse
+import hashlib
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -27,6 +29,11 @@ def main():
     if words > 800 or re.search(r'@[A-Z]+@', rendered):
         p.error(f'report is invalid: {words} words')
     (ROOT / 'SUBMISSION.md').write_text(rendered, encoding='utf-8')
+    manifest_path = ROOT / 'docs' / 'EXTENSION_MANIFEST.json'
+    if manifest_path.is_file():
+        manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+        manifest['files']['SUBMISSION.md'] = hashlib.sha256(rendered.encode('utf-8')).hexdigest()
+        manifest_path.write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
     print(f'SUBMISSION.md generated: {words} whitespace-delimited words; implementation SHA {actual}')
 
 

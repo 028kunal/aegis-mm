@@ -1,0 +1,15 @@
+# Fill-conditioned learning (experimental, local only)
+
+This diagnostic builds on the 21 causal features from `ADVANCED_SIGNALS.md` and the existing conservative `quote_ev.Trial`. It does not modify the previous replay modules, reports, default strategy or submitted commit. No exchange orders or new downloads occur. The data provider's personal research restrictions apply to labels, coefficients and reports; keep them under ignored `data/raw/crypto_l2`.
+
+Run from the repository with `PYTHONPATH=src` and pinned optional PyArrow 21.0.0:
+
+```
+python benchmarks/learn_quote_models.py --accept-personal-research-terms
+```
+
+The script verifies the expanded calibration report, receipts, and hashes, then processes its accepted hours in order. Each quote vector is frozen at decision time. Every 10 seconds, after feature warmup, the experiment attempts ranks 0 and 1 on both sides when visible. These counterfactual attempts share tape liquidity, so their values cannot be summed into portfolio PnL. Configuration retains 0.001 BTC, 1 ms entry/cancel delay, 1 s TTL, 1 bps maker/taker fees, and 100 ms/1 s/5 s labels. The target is the 1 s net depth-based aggressive exit; this is not a completed passive-cycle label. Ambiguous and rejected activations remain part of the conservative modeled outcomes; missing labels are not imputed as zero. Filled rows missing any requested horizon are excluded from conditional fitting. A selected set with any missing labels has no reported observed EV. Selection uses a fixed 0.01 bps diagnostic margin, not a deployed decision rule.
+
+November 1 is the fitting day; November 2 and 3 are chronological diagnostics within the already used calibration period, not independent holdout. November 4–10 are untouched. Train-only scaling (clipped at five standard deviations), fixed-iteration regularized logistic fits for fill occurrence and fractional fill conditional on any fill, and filled-quantity-weighted ridge regressions for conditional entry-to-mid markout and net exit bps. EV per offered quantity = probability of any fill × expected conditional filled fraction × filled-volume-weighted conditional net exit value. Markout already includes entry price versus future midpoint; do not add quoted spread a second time. No automatic model promotion. Compare intercept-only, seven-feature, and 21-feature models with Brier score, log loss, probability calibration, offered fraction MAE, conditional weighted MAE and selected observed EV. Fixed optimizer iterations are a baseline, not a convergence guarantee. At least 30 labeled fills and 30 nonfills are required for training. No claim of predictive or economic improvement unless demonstrated.
+
+Per-hour JSON receipts are atomic, source/config/archive bound and payload-hashed; identical reruns resume. Full diagnostic output stays in `quote_learning_calibration.json`. Model training and data are local-only. The default offline sample runner remains dependency-free. These are predictive diagnostics, not proof of profitability, statistical independence, exchange fill accuracy or live readiness.

@@ -12,7 +12,7 @@ Prerequisite: CPython **3.11.9** (reference runtime). No third-party Python pack
 python run.py
 ```
 
-This runs all tests, generates 40 deterministic sample sessions and writes `results/dashboard.html`. Open that file in a browser. The command fails on a test failure or timeout and has a 175-second subprocess budget. Windows verification before the final local report-audit extension: 262 tests, 5.328 seconds end-to-end. The native Windows run is the verified release path. `requirements.lock` is intentionally empty and `.python-version` pins the interpreter; this is the canonical source-run path.
+This runs all tests, generates 40 deterministic sample sessions and writes `results/dashboard.html`. Open that file in a browser. The command fails on a test failure or timeout and has a 175-second subprocess budget. Extended Windows verification: 431 tests passed; 6.921 seconds end-to-end (candidate-reported final consolidated run). The native Windows run is the verified release path. `requirements.lock` is intentionally empty and `.python-version` pins the interpreter; this is the canonical source-run path.
 
 Optional Docker (requires Docker and access to its base image; not tested on the candidate laptop):
 
@@ -22,6 +22,16 @@ docker run --rm aegis-mm
 ```
 
 The Dockerfile uses an exact Python patch tag; the tag is not digest-pinned. The native pinned-runtime path does not require Docker. The image runs as a non-root user. The reference interpreter version is for reproducibility, not a claim of current security support.
+
+## Extended execution and research
+
+The extended release includes causal 21-feature research models, a funded single-instrument mock OMS, deterministic transport, independent mock venue, durable SQLite journal, recovery fencing, configurable tournament policy and monitoring. AEGIS Cost-Aware remains the default; the experimental ML strategies did not qualify for independent historical evaluation. No real orders are authorized.
+
+```sh
+python scripts/verify_extension.py
+```
+
+This checks source hashes, runs the sample evaluation, four mock demonstrations and 24 fault trials. For the finite paced workload use `python benchmarks/mock_operational_validation.py` with `PYTHONPATH=src` (see commands below). Candidate-reported Windows results: 600 observations, 900 accepted orders, 600 supplied fills, 8,406 journal events, 30.255s elapsed, p99 68.27ms, 231/600 iterations above 50ms. Of 24 expected fault outcomes, 15 were flat clean shutdowns, six residual-inventory NO-GO and three unresolved-session NO-GO. Full-duration endurance and actual Yubi integration remain unverified. See [extension closeout](docs/EXTENSION_CLOSEOUT.md) for architecture, limitations and audit.
 
 ## Architecture
 
